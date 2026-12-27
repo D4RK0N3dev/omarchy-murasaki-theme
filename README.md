@@ -3,7 +3,7 @@
 A dark, minimal violet theme for [Omarchy](https://omarchy.org), with Japanese
 typographic wallpapers. *Murasaki* (むらさき) means purple.
 
-![The 紫 wallpaper](assets/2-murasaki.jpg)
+![Murasaki in use](preview.png)
 
 ## Install
 
@@ -24,17 +24,29 @@ replaces it.
 
 ![Palette](assets/palette.svg)
 
-Every app's colors come from [`colors.toml`](colors.toml): terminals, btop,
-Neovim, Hyprland borders, the bar and the rest. The active window border is a
-gradient from violet to pink. The theme contains no scripts.
+Colors come from [`colors.toml`](colors.toml): terminals, Neovim, Hyprland
+borders, the bar and the rest. Installing from the URL above also brings a
+violet btop theme and matching Claude Code colors. The active window border is a
+gradient from violet to pink.
 
 ## Wallpapers
 
-All three are 3840x2160.
+All four are 3840x2160.
 
-| オマーキー (Omarchy) | 静かな夜 (a quiet night) |
+| むらさき (murasaki) | 紫 (purple) |
 |---|---|
+| ![Large kanji wallpaper](assets/4-ookii.jpg) | ![Small kanji wallpaper](assets/2-murasaki.jpg) |
+| **オマーキー (Omarchy)** | **静かな夜 (a quiet night)** |
 | ![Omarchy logo wallpaper](assets/1-omarchy.jpg) | ![Quiet night wallpaper](assets/3-shizuka.jpg) |
+
+## Extras
+
+These are optional and install separately:
+
+- [Kotoba](https://github.com/D4RK0N3dev/omarchy-kotoba): a Japanese word of the day in the bar
+- [Kanji Workspaces](https://github.com/D4RK0N3dev/omarchy-kanji-workspaces): workspaces numbered 一 to 十
+- [Japanese system stats](extras/omastats/README.md): CPU温度, GPU温度 and メモリ in the bar
+- [Japanese spinner for Claude Code](extras/claude-code/README.md)
 
 ## Credits
 
