@@ -41,5 +41,8 @@ Then replace the `crmne.omastats` entry in `~/.config/omarchy/shell.json` with:
 
 Run `omarchy restart shell` to load it.
 
+For labels without kanji (CPUおんど, GPUおんど, メモリ), apply
+`japanese-labels-kana.patch` instead.
+
 `omarchy plugin update` won't update OmaStats while it's patched. To go back to
 the original, remove the plugin and add it again.

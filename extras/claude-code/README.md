@@ -31,6 +31,15 @@ Edit [`hooks/register.ts`](murasaki-jp/hooks/register.ts): `WORKING` holds the
 words shown during a turn, `DONE` the closing verbs, and `ROTATE_MS` the time
 between words.
 
+## Without kanji
+
+To show only the readings, such as かんがえちゅう, copy the kana version over the
+installed one and start a new session:
+
+```bash
+cp extras/claude-code/kana/register.ts ~/.claude/mods/murasaki-jp/hooks/register.ts
+```
+
 ## Match the colors
 
 ```bash

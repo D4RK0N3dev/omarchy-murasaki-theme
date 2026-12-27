@@ -1,0 +1,269 @@
+diff --git a/Model.js b/Model.js
+index d996b9f..33ef248 100644
+--- a/Model.js
++++ b/Model.js
+@@ -6,7 +6,7 @@
+ var MODULES = [
+   { id: "cpu",     icon: "󰻠", short: "CPU", label: "CPU",     page: "CpuPage.qml",     graph: true,  ring: true },
+   { id: "gpu",     icon: "󰢮", short: "GPU", label: "GPU",     page: "CpuPage.qml",     graph: true,  ring: true },
+-  { id: "memory",  icon: "󰍛", short: "MEM", label: "Memory",  page: "MemoryPage.qml",  graph: true,  ring: true },
++  { id: "memory",  icon: "󰍛", short: "メモリ", label: "Memory",  page: "MemoryPage.qml",  graph: true,  ring: true },
+   { id: "disks",   icon: "󰋊", short: "DSK", label: "Disks",   page: "DisksPage.qml",   graph: true,  ring: true },
+   { id: "network", icon: "󰛳", short: "NET", label: "Network", page: "NetworkPage.qml", graph: true,  ring: false },
+   { id: "sensors", icon: "󰔏", short: "SEN", label: "Sensors", page: "SensorsPage.qml", graph: false, ring: false },
+@@ -25,6 +25,8 @@ var SETTINGS = {
+   style: "both",
+   cpuStyle: "", gpuStyle: "", memoryStyle: "", disksStyle: "", networkStyle: "", sensorsStyle: "", batteryStyle: "",
+   graphWidth: 36,
++  readoutGap: 4,
++  figureAlign: "right",
+   barLabels: "text",
+   disksSource: "all",
+   barSensors: "cpu",
+@@ -142,13 +144,13 @@ function sensorReading(snapshot, id, unit) {
+   if (id === "cpu") {
+     if (!(isFinite(Number(cpu.temp)) && cpu.temp !== null)) return null
+     var c = tempParts(cpu.temp, unit)
+-    return { icon: "󰻠", short: "CPU", label: "CPU", text: c.value, unit: c.unit, kind: "temp", celsius: cpu.temp }
++    return { icon: "󰻠", short: "CPUおんど", label: "CPU", text: c.value, unit: c.unit, kind: "temp", celsius: cpu.temp }
+   }
+   if (id === "gpu") {
+     var gpuTemp = gpu && gpu.temp !== null && isFinite(Number(gpu.temp)) ? gpu.temp : sensors.gpuTemp
+     if (gpuTemp === null || gpuTemp === undefined || !isFinite(Number(gpuTemp))) return null
+     var g = tempParts(gpuTemp, unit)
+-    return { icon: "󰢮", short: "GPU", label: "GPU", text: g.value, unit: g.unit, kind: "temp", celsius: gpuTemp }
++    return { icon: "󰢮", short: "GPUおんど", label: "GPU", text: g.value, unit: g.unit, kind: "temp", celsius: gpuTemp }
+   }
+   var temps = Array.isArray(sensors.temps) ? sensors.temps : []
+   for (var i = 0; i < temps.length; i++) {
+diff --git a/OmaStatsWidget.qml b/OmaStatsWidget.qml
+index 48ad797..08cfa95 100644
+--- a/OmaStatsWidget.qml
++++ b/OmaStatsWidget.qml
+@@ -40,7 +40,12 @@ Panel {
+ 
+   readonly property string disksSource: String(setting("disksSource", Model.SETTINGS.disksSource) || "all")
+   readonly property string barSensors: String(setting("barSensors", Model.SETTINGS.barSensors) || "cpu")
+-  readonly property string barLabels: String(setting("barLabels", Model.SETTINGS.barLabels)).toLowerCase() === "icon" ? "icon" : "text"
++  readonly property int readoutGap: Math.max(0, Math.min(12, Number(setting("readoutGap", Model.SETTINGS.readoutGap))))
++  readonly property string figureAlign: String(setting("figureAlign", Model.SETTINGS.figureAlign)).toLowerCase() === "left" ? "left" : "right"
++  readonly property string barLabels: {
++    var mode = String(setting("barLabels", Model.SETTINGS.barLabels)).toLowerCase()
++    return mode === "icon" || mode === "inline" ? mode : "text"
++  }
+ 
+   property string currentTab: "cpu"
+   property int tabCursor: -1
+@@ -248,6 +253,8 @@ Panel {
+         disksSource: root.disksSource
+         barSensors: root.barSensors
+         labelMode: root.barLabels
++        gap: root.readoutGap
++        figureAlign: root.figureAlign
+         onActivated: function(id, button) {
+           if (button === Qt.LeftButton) root.toggleModule(id)
+           else if (button === Qt.RightButton && root.bar) root.bar.run("omarchy-launch-or-focus-tui btop")
+diff --git a/manifest.json b/manifest.json
+index f61c758..49c2581 100644
+--- a/manifest.json
++++ b/manifest.json
+@@ -51,7 +51,9 @@
+       "showProcesses": true,
+       "disksSource": "all",
+       "barSensors": "cpu",
+-      "barLabels": "text"
++      "barLabels": "text",
++      "readoutGap": 4,
++      "figureAlign": "right"
+     },
+     "schema": [
+       {
+@@ -86,9 +88,10 @@
+         "key": "barLabels",
+         "type": "enum",
+         "label": "Bar labels",
+-        "description": "Stacked letters (CPU, MEM, NET) like iStat Menus, or glyphs.",
++        "description": "Stacked letters (CPU, MEM, NET) like iStat Menus, the same names set horizontally on one line, or glyphs.",
+         "options": [
+           "text",
++          "inline",
+           "icon"
+         ],
+         "defaultValue": "text"
+@@ -117,6 +120,27 @@
+         "step": 2,
+         "defaultValue": 36
+       },
++      {
++        "key": "readoutGap",
++        "type": "integer",
++        "label": "Readout gap",
++        "description": "Space between a readout label, gauge and figure, in pixels.",
++        "min": 0,
++        "max": 12,
++        "step": 1,
++        "defaultValue": 4
++      },
++      {
++        "key": "figureAlign",
++        "type": "enum",
++        "label": "Figure alignment",
++        "description": "Figures sit in a box sized for their largest value so the bar never jitters. Right keeps that slack between gauge and figure; left moves it after the figure.",
++        "options": [
++          "right",
++          "left"
++        ],
++        "defaultValue": "right"
++      },
+       {
+         "key": "temperatureUnit",
+         "type": "enum",
+@@ -168,4 +192,4 @@
+       }
+     ]
+   }
+-}
++}
+\ No newline at end of file
+diff --git a/ui/BarReadout.qml b/ui/BarReadout.qml
+index 1634ad8..6740146 100644
+--- a/ui/BarReadout.qml
++++ b/ui/BarReadout.qml
+@@ -19,6 +19,12 @@ WidgetButton {
+   property string barSensors: "cpu"
+   // "text" stacks the module's short name vertically, iStat style; "icon" uses a glyph.
+   property string labelMode: "text"
++  // Gap between a readout label, its gauge, and its figure.
++  property int gap: 4
++  // The figure sits in a box wide enough for its largest value so the readout
++  // never jitters; "left" spends that slack after the number instead of
++  // between the gauge and the number.
++  property string figureAlign: "right"
+ 
+   signal activated(string module, int button)
+ 
+@@ -201,11 +207,11 @@ WidgetButton {
+   Row {
+     id: content
+     anchors.centerIn: parent
+-    spacing: Style.space(4)
++    spacing: Style.space(root.gap)
+ 
+     // Every module but sensors: one label, then graph and/or figure.
+     Text {
+-      visible: root.module !== "sensors" && root.labelMode !== "text"
++      visible: root.module !== "sensors" && root.labelMode === "icon"
+       textFormat: Text.PlainText
+       text: root.glyph
+       color: root.foreground
+@@ -225,6 +231,20 @@ WidgetButton {
+       anchors.verticalCenter: parent.verticalCenter
+     }
+ 
++    // Horizontal twin of StackLabel: the same short name set on one line, for
++    // bars with the width to spare.
++    Text {
++      visible: root.module !== "sensors" && root.labelMode === "inline"
++      textFormat: Text.PlainText
++      text: root.def.short || root.def.label
++      color: root.foreground
++      font.family: root.fontFamily
++      font.pixelSize: Style.spaceReal(10)
++      font.bold: true
++      renderType: Text.NativeRendering
++      anchors.verticalCenter: parent.verticalCenter
++    }
++
+     Loader {
+       active: root.showGraph && root.module !== "sensors"
+       visible: active
+@@ -254,11 +274,11 @@ WidgetButton {
+         id: sensorPair
+         required property int index
+         readonly property var reading: root.sensorReadings[index] || ({})
+-        spacing: Style.space(3)
++        spacing: Style.space(Math.max(1, root.gap - 1))
+         anchors.verticalCenter: parent.verticalCenter
+ 
+         Text {
+-          visible: root.labelMode !== "text"
++          visible: root.labelMode === "icon"
+           textFormat: Text.PlainText
+           text: sensorPair.reading.icon || "󰔏"
+           color: root.foreground
+@@ -278,6 +298,20 @@ WidgetButton {
+           anchors.verticalCenter: parent.verticalCenter
+         }
+ 
++        // One sensor alongside its own module (CPU 59°) says "CPU" twice, so
++        // the name only earns its place once there are several readings.
++        Text {
++          visible: root.labelMode === "inline" && root.sensorReadings.length > 1
++          textFormat: Text.PlainText
++          text: sensorPair.reading.short || "TMP"
++          color: root.foreground
++          font.family: root.fontFamily
++          font.pixelSize: Style.spaceReal(10)
++          font.bold: true
++          renderType: Text.NativeRendering
++          anchors.verticalCenter: parent.verticalCenter
++        }
++
+         TextMetrics {
+           id: sensorReserve
+           font.family: root.fontFamily
+@@ -289,7 +323,7 @@ WidgetButton {
+           textFormat: Text.PlainText
+           visible: !root.vertical
+           width: Math.ceil(sensorReserve.advanceWidth)
+-          horizontalAlignment: Text.AlignRight
++          horizontalAlignment: root.figureAlign === "left" ? Text.AlignLeft : Text.AlignRight
+           text: root.ready ? String(sensorPair.reading.text || "") + String(sensorPair.reading.unit === "°" ? "°" : "") : "…"
+           color: root.foreground
+           font.family: root.fontFamily
+@@ -354,7 +388,7 @@ WidgetButton {
+     Text {
+       textFormat: Text.PlainText
+       width: Math.ceil(reserve.advanceWidth)
+-      horizontalAlignment: Text.AlignRight
++      horizontalAlignment: root.figureAlign === "left" ? Text.AlignLeft : Text.AlignRight
+       text: root.primaryText
+       color: root.foreground
+       font.family: root.fontFamily
+diff --git a/ui/SettingsPage.qml b/ui/SettingsPage.qml
+index eccdd04..e630c0c 100644
+--- a/ui/SettingsPage.qml
++++ b/ui/SettingsPage.qml
+@@ -318,7 +318,7 @@ Column {
+ 
+     ChoiceRow {
+       label: "Bar labels"
+-      options: [{ value: "text", label: "Letters" }, { value: "icon", label: "Icons" }]
++      options: [{ value: "text", label: "Stacked" }, { value: "inline", label: "Inline" }, { value: "icon", label: "Icons" }]
+       value: String(Model.settingValue(root.settings, "barLabels"))
+       onChanged: function(value) { root.set("barLabels", value) }
+     }
+@@ -358,6 +358,23 @@ Column {
+       onChanged: function(value) { root.set("graphWidth", value) }
+     }
+ 
++    StepperRow {
++      label: "Readout gap"
++      value: root.num("readoutGap")
++      unit: "px"
++      minimum: 0
++      maximum: 12
++      step: 1
++      onChanged: function(value) { root.set("readoutGap", value) }
++    }
++
++    ChoiceRow {
++      label: "Figures"
++      options: [{ value: "right", label: "Right" }, { value: "left", label: "Left" }]
++      value: String(Model.settingValue(root.settings, "figureAlign"))
++      onChanged: function(value) { root.set("figureAlign", value) }
++    }
++
+     Item {
+       width: parent.width
+       height: resetButton.implicitHeight + Style.space(4)

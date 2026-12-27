@@ -49,6 +49,21 @@ install separately:
 - [Japanese system stats](extras/omastats/README.md): CPU温度, GPU温度 and メモリ in the bar
 - [Japanese spinner for Claude Code](extras/claude-code/README.md)
 
+## Beginner mode: no kanji
+
+Just starting with Japanese? The extras can leave kanji out and use hiragana
+for Japanese words and katakana for loanwords.
+
+![The bar without kanji](assets/bar-kana.png)
+
+The Japanese clock is my own setup and isn't included.
+
+- **Kotoba:** add `"script": "kana"` to its entry in `~/.config/omarchy/shell.json`
+- **Kanji Workspaces:** add `"script": "hiragana"` to its entry in the same file
+- **System stats:** use `japanese-labels-kana.patch` in place of `japanese-labels.patch`
+- **Claude Code spinner:** copy `extras/claude-code/kana/register.ts` over
+  `~/.claude/mods/murasaki-jp/hooks/register.ts`
+
 ## Credits
 
 The Japanese text is set in [Noto Sans CJK](https://github.com/notofonts/noto-cjk).
