@@ -41,7 +41,8 @@ All four are 3840x2160.
 
 ## Extras
 
-These are optional and install separately:
+The bar in the screenshot uses these. They are recommended, but optional, and
+install separately:
 
 - [Kotoba](https://github.com/D4RK0N3dev/omarchy-kotoba): a Japanese word of the day in the bar
 - [Kanji Workspaces](https://github.com/D4RK0N3dev/omarchy-kanji-workspaces): workspaces numbered 一 to 十
