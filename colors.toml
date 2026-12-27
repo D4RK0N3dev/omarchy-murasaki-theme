@@ -1,0 +1,36 @@
+mode = "dark"
+
+# Murasaki (紫) - dark, minimal, violet. Accent echoes a translucent purple bezel.
+accent = "#b28cff"
+selection = "#3a3152"
+muted = "#5c5378"
+
+background = "#17141f"
+dark_background = "#120f19"
+darker_background = "#0c0a11"
+lighter_background = "#272136"
+
+foreground = "#e4ddf7"
+dark_foreground = "#7b7199"
+light_foreground = "#c8bfe4"
+bright_foreground = "#f3efff"
+
+red = "#ff8fb4"
+yellow = "#f4d79a"
+orange = "#f7b38f"
+green = "#a9dfb6"
+cyan = "#92d6e6"
+blue = "#9aa8ff"
+magenta = "#d79bff"
+brown = "#7a5a70"
+
+bright_red = "#ffadc8"
+bright_yellow = "#f9e4b5"
+bright_green = "#c2ebcb"
+bright_cyan = "#b0e4ef"
+bright_blue = "#b6c0ff"
+bright_magenta = "#e5b9ff"
+
+hyprland_active_border = "rgba(b28cffee) rgba(e08cffee) 45deg"
+hyprland_inactive_border = "rgba(3a3152aa)"
+icon_mark = "#b28cff"
