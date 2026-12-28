@@ -1,52 +1,76 @@
-diff --git a/Model.js b/Model.js
-index d996b9f..8ddf0aa 100644
---- a/Model.js
-+++ b/Model.js
-@@ -6,7 +6,7 @@
- var MODULES = [
-   { id: "cpu",     icon: "󰻠", short: "CPU", label: "CPU",     page: "CpuPage.qml",     graph: true,  ring: true },
-   { id: "gpu",     icon: "󰢮", short: "GPU", label: "GPU",     page: "CpuPage.qml",     graph: true,  ring: true },
--  { id: "memory",  icon: "󰍛", short: "MEM", label: "Memory",  page: "MemoryPage.qml",  graph: true,  ring: true },
-+  { id: "memory",  icon: "󰍛", short: "メモリ", label: "Memory",  page: "MemoryPage.qml",  graph: true,  ring: true },
-   { id: "disks",   icon: "󰋊", short: "DSK", label: "Disks",   page: "DisksPage.qml",   graph: true,  ring: true },
-   { id: "network", icon: "󰛳", short: "NET", label: "Network", page: "NetworkPage.qml", graph: true,  ring: false },
-   { id: "sensors", icon: "󰔏", short: "SEN", label: "Sensors", page: "SensorsPage.qml", graph: false, ring: false },
-@@ -25,6 +25,8 @@ var SETTINGS = {
+diff --git i/Model.js w/Model.js
+index d996b9f..386e501 100644
+--- i/Model.js
++++ w/Model.js
+@@ -20,11 +20,56 @@ var PANEL_TABS = ["cpu", "memory", "disks", "network", "sensors", "battery"]
+ // shell.json readable and editable from Setup → Plugins as well as from the
+ // in-panel Settings page. Per-module bar styles live in "<module>Style" and
+ // fall back to "style" when empty.
++// ---- Scripts, picked with "script" in shell.json:
++//   kanji     月曜日, ordinary Japanese
++//   kana      no kanji: Japanese words in hiragana, loanwords in katakana
++//   hiragana  everything in hiragana
++//   katakana  everything in katakana
++function scriptName(value) {
++  var name = String(value || "").toLowerCase()
++  return ["kana", "hiragana", "katakana"].indexOf(name) !== -1 ? name : "kanji"
++}
++
++function shiftKana(text, from, to, by) {
++  return String(text).split("").map(function(c) {
++    return c >= from && c <= to ? String.fromCharCode(c.charCodeAt(0) + by) : c
++  }).join("")
++}
++
++// `reading` is written the "kana" way.
++function write(kanji, reading, script) {
++  if (script === "kana") return reading
++  if (script === "hiragana") return shiftKana(reading, "ァ", "ヶ", -0x60)
++  if (script === "katakana") return shiftKana(reading, "ぁ", "ゖ", 0x60)
++  return kanji
++}
++
++// Inline bar labels: [ordinary Japanese, the "kana" way].
++var JAPANESE_LABELS = {
++  memory: ["メモリ", "メモリ"],
++  disks: ["ディスク", "ディスク"],
++  network: ["通信", "つうしん"],
++  battery: ["電池", "でんち"]
++}
++
++function japaneseLabel(id, fallback, script) {
++  var label = JAPANESE_LABELS[id]
++  return label ? write(label[0], label[1], scriptName(script)) : fallback
++}
++
++// CPU温度: the sensor's own short name, then "temperature".
++function temperatureLabel(short, script) {
++  return short + write("温度", "おんど", scriptName(script))
++}
++
+ var SETTINGS = {
+   modules: "cpu,memory,network",
    style: "both",
    cpuStyle: "", gpuStyle: "", memoryStyle: "", disksStyle: "", networkStyle: "", sensorsStyle: "", batteryStyle: "",
    graphWidth: 36,
 +  readoutGap: 4,
 +  figureAlign: "right",
++  script: "kanji",
    barLabels: "text",
    disksSource: "all",
    barSensors: "cpu",
-@@ -142,13 +144,13 @@ function sensorReading(snapshot, id, unit) {
-   if (id === "cpu") {
-     if (!(isFinite(Number(cpu.temp)) && cpu.temp !== null)) return null
-     var c = tempParts(cpu.temp, unit)
--    return { icon: "󰻠", short: "CPU", label: "CPU", text: c.value, unit: c.unit, kind: "temp", celsius: cpu.temp }
-+    return { icon: "󰻠", short: "CPU温度", label: "CPU", text: c.value, unit: c.unit, kind: "temp", celsius: cpu.temp }
-   }
-   if (id === "gpu") {
-     var gpuTemp = gpu && gpu.temp !== null && isFinite(Number(gpu.temp)) ? gpu.temp : sensors.gpuTemp
-     if (gpuTemp === null || gpuTemp === undefined || !isFinite(Number(gpuTemp))) return null
-     var g = tempParts(gpuTemp, unit)
--    return { icon: "󰢮", short: "GPU", label: "GPU", text: g.value, unit: g.unit, kind: "temp", celsius: gpuTemp }
-+    return { icon: "󰢮", short: "GPU温度", label: "GPU", text: g.value, unit: g.unit, kind: "temp", celsius: gpuTemp }
-   }
-   var temps = Array.isArray(sensors.temps) ? sensors.temps : []
-   for (var i = 0; i < temps.length; i++) {
-diff --git a/OmaStatsWidget.qml b/OmaStatsWidget.qml
-index 48ad797..08cfa95 100644
---- a/OmaStatsWidget.qml
-+++ b/OmaStatsWidget.qml
-@@ -40,7 +40,12 @@ Panel {
+diff --git i/OmaStatsWidget.qml w/OmaStatsWidget.qml
+index 48ad797..d6eb51b 100644
+--- i/OmaStatsWidget.qml
++++ w/OmaStatsWidget.qml
+@@ -40,7 +40,13 @@ Panel {
  
    readonly property string disksSource: String(setting("disksSource", Model.SETTINGS.disksSource) || "all")
    readonly property string barSensors: String(setting("barSensors", Model.SETTINGS.barSensors) || "cpu")
 -  readonly property string barLabels: String(setting("barLabels", Model.SETTINGS.barLabels)).toLowerCase() === "icon" ? "icon" : "text"
 +  readonly property int readoutGap: Math.max(0, Math.min(12, Number(setting("readoutGap", Model.SETTINGS.readoutGap))))
 +  readonly property string figureAlign: String(setting("figureAlign", Model.SETTINGS.figureAlign)).toLowerCase() === "left" ? "left" : "right"
++  readonly property string script: Model.scriptName(setting("script", Model.SETTINGS.script))
 +  readonly property string barLabels: {
 +    var mode = String(setting("barLabels", Model.SETTINGS.barLabels)).toLowerCase()
 +    return mode === "icon" || mode === "inline" ? mode : "text"
@@ -54,31 +78,33 @@ index 48ad797..08cfa95 100644
  
    property string currentTab: "cpu"
    property int tabCursor: -1
-@@ -248,6 +253,8 @@ Panel {
+@@ -248,6 +254,9 @@ Panel {
          disksSource: root.disksSource
          barSensors: root.barSensors
          labelMode: root.barLabels
++        script: root.script
 +        gap: root.readoutGap
 +        figureAlign: root.figureAlign
          onActivated: function(id, button) {
            if (button === Qt.LeftButton) root.toggleModule(id)
            else if (button === Qt.RightButton && root.bar) root.bar.run("omarchy-launch-or-focus-tui btop")
-diff --git a/manifest.json b/manifest.json
-index f61c758..49c2581 100644
---- a/manifest.json
-+++ b/manifest.json
-@@ -51,7 +51,9 @@
+diff --git i/manifest.json w/manifest.json
+index f61c758..66c9df1 100644
+--- i/manifest.json
++++ w/manifest.json
+@@ -51,7 +51,10 @@
        "showProcesses": true,
        "disksSource": "all",
        "barSensors": "cpu",
 -      "barLabels": "text"
 +      "barLabels": "text",
 +      "readoutGap": 4,
-+      "figureAlign": "right"
++      "figureAlign": "right",
++      "script": "kanji"
      },
      "schema": [
        {
-@@ -86,9 +88,10 @@
+@@ -86,9 +89,10 @@
          "key": "barLabels",
          "type": "enum",
          "label": "Bar labels",
@@ -90,7 +116,7 @@ index f61c758..49c2581 100644
            "icon"
          ],
          "defaultValue": "text"
-@@ -117,6 +120,27 @@
+@@ -117,6 +121,40 @@
          "step": 2,
          "defaultValue": 36
        },
@@ -115,21 +141,27 @@ index f61c758..49c2581 100644
 +        ],
 +        "defaultValue": "right"
 +      },
++      {
++        "key": "script",
++        "type": "enum",
++        "label": "Inline label script",
++        "description": "How inline labels are written: kanji, kana (no kanji, loanwords in katakana), or all hiragana or katakana.",
++        "options": [
++          "kanji",
++          "kana",
++          "hiragana",
++          "katakana"
++        ],
++        "defaultValue": "kanji"
++      },
        {
          "key": "temperatureUnit",
          "type": "enum",
-@@ -168,4 +192,4 @@
-       }
-     ]
-   }
--}
-+}
-\ No newline at end of file
-diff --git a/ui/BarReadout.qml b/ui/BarReadout.qml
-index 1634ad8..6740146 100644
---- a/ui/BarReadout.qml
-+++ b/ui/BarReadout.qml
-@@ -19,6 +19,12 @@ WidgetButton {
+diff --git i/ui/BarReadout.qml w/ui/BarReadout.qml
+index 1634ad8..0c9a7ee 100644
+--- i/ui/BarReadout.qml
++++ w/ui/BarReadout.qml
+@@ -19,6 +19,14 @@ WidgetButton {
    property string barSensors: "cpu"
    // "text" stacks the module's short name vertically, iStat style; "icon" uses a glyph.
    property string labelMode: "text"
@@ -139,10 +171,12 @@ index 1634ad8..6740146 100644
 +  // never jitters; "left" spends that slack after the number instead of
 +  // between the gauge and the number.
 +  property string figureAlign: "right"
++  // How inline labels are written: kanji, kana, hiragana or katakana.
++  property string script: "kanji"
  
    signal activated(string module, int button)
  
-@@ -201,11 +207,11 @@ WidgetButton {
+@@ -201,11 +209,11 @@ WidgetButton {
    Row {
      id: content
      anchors.centerIn: parent
@@ -156,7 +190,7 @@ index 1634ad8..6740146 100644
        textFormat: Text.PlainText
        text: root.glyph
        color: root.foreground
-@@ -225,6 +231,20 @@ WidgetButton {
+@@ -225,6 +233,20 @@ WidgetButton {
        anchors.verticalCenter: parent.verticalCenter
      }
  
@@ -165,7 +199,7 @@ index 1634ad8..6740146 100644
 +    Text {
 +      visible: root.module !== "sensors" && root.labelMode === "inline"
 +      textFormat: Text.PlainText
-+      text: root.def.short || root.def.label
++      text: Model.japaneseLabel(root.module, root.def.short || root.def.label, root.script)
 +      color: root.foreground
 +      font.family: root.fontFamily
 +      font.pixelSize: Style.spaceReal(10)
@@ -177,7 +211,7 @@ index 1634ad8..6740146 100644
      Loader {
        active: root.showGraph && root.module !== "sensors"
        visible: active
-@@ -254,11 +274,11 @@ WidgetButton {
+@@ -254,11 +276,11 @@ WidgetButton {
          id: sensorPair
          required property int index
          readonly property var reading: root.sensorReadings[index] || ({})
@@ -191,7 +225,7 @@ index 1634ad8..6740146 100644
            textFormat: Text.PlainText
            text: sensorPair.reading.icon || "󰔏"
            color: root.foreground
-@@ -278,6 +298,20 @@ WidgetButton {
+@@ -278,6 +300,20 @@ WidgetButton {
            anchors.verticalCenter: parent.verticalCenter
          }
  
@@ -200,7 +234,7 @@ index 1634ad8..6740146 100644
 +        Text {
 +          visible: root.labelMode === "inline" && root.sensorReadings.length > 1
 +          textFormat: Text.PlainText
-+          text: sensorPair.reading.short || "TMP"
++          text: Model.temperatureLabel(sensorPair.reading.short || "", root.script)
 +          color: root.foreground
 +          font.family: root.fontFamily
 +          font.pixelSize: Style.spaceReal(10)
@@ -212,7 +246,7 @@ index 1634ad8..6740146 100644
          TextMetrics {
            id: sensorReserve
            font.family: root.fontFamily
-@@ -289,7 +323,7 @@ WidgetButton {
+@@ -289,7 +325,7 @@ WidgetButton {
            textFormat: Text.PlainText
            visible: !root.vertical
            width: Math.ceil(sensorReserve.advanceWidth)
@@ -221,7 +255,7 @@ index 1634ad8..6740146 100644
            text: root.ready ? String(sensorPair.reading.text || "") + String(sensorPair.reading.unit === "°" ? "°" : "") : "…"
            color: root.foreground
            font.family: root.fontFamily
-@@ -354,7 +388,7 @@ WidgetButton {
+@@ -354,7 +390,7 @@ WidgetButton {
      Text {
        textFormat: Text.PlainText
        width: Math.ceil(reserve.advanceWidth)
@@ -230,11 +264,11 @@ index 1634ad8..6740146 100644
        text: root.primaryText
        color: root.foreground
        font.family: root.fontFamily
-diff --git a/ui/SettingsPage.qml b/ui/SettingsPage.qml
-index eccdd04..e630c0c 100644
---- a/ui/SettingsPage.qml
-+++ b/ui/SettingsPage.qml
-@@ -318,7 +318,7 @@ Column {
+diff --git i/ui/SettingsPage.qml w/ui/SettingsPage.qml
+index eccdd04..1cdb6b3 100644
+--- i/ui/SettingsPage.qml
++++ w/ui/SettingsPage.qml
+@@ -318,11 +318,18 @@ Column {
  
      ChoiceRow {
        label: "Bar labels"
@@ -243,7 +277,18 @@ index eccdd04..e630c0c 100644
        value: String(Model.settingValue(root.settings, "barLabels"))
        onChanged: function(value) { root.set("barLabels", value) }
      }
-@@ -358,6 +358,23 @@ Column {
+ 
++    ChoiceRow {
++      label: "Inline script"
++      options: [{ value: "kanji", label: "漢字" }, { value: "kana", label: "かな" }, { value: "hiragana", label: "ひらがな" }, { value: "katakana", label: "カタカナ" }]
++      value: String(Model.settingValue(root.settings, "script"))
++      onChanged: function(value) { root.set("script", value) }
++    }
++
+     ChoiceRow {
+       label: "Temperature"
+       options: [{ value: "Celsius", label: "°C" }, { value: "Fahrenheit", label: "°F" }]
+@@ -358,6 +365,23 @@ Column {
        onChanged: function(value) { root.set("graphWidth", value) }
      }
  

@@ -1,12 +1,14 @@
 # Japanese spinner for Claude Code
 
+![Claude Code thinking in Japanese](spinner.gif)
+
 Replaces the words Claude Code shows while it works with Japanese ones and
 their readings, such as 考え中（かんがえちゅう）, "thinking". A new word comes up every 15 seconds,
 and a finished turn ends with a past-tense verb such as 仕上げた（しあげた）, "finished".
 
 ## Install
 
-From the root of this repository:
+[`extras/install`](../install) does this for you. By hand, from the root of this repository:
 
 ```bash
 mkdir -p ~/.claude/mods
@@ -31,14 +33,14 @@ Edit [`hooks/register.ts`](murasaki-jp/hooks/register.ts): `WORKING` holds the
 words shown during a turn, `DONE` the closing verbs, and `ROTATE_MS` the time
 between words.
 
-## Without kanji
+## Kanji, hiragana or katakana
 
-To show only the readings, such as かんがえちゅう, copy the kana version over the
-installed one and start a new session:
+Change the `SCRIPT` line at the top of
+`~/.claude/mods/murasaki-jp/hooks/register.ts`, or run `murasaki-script`:
 
-```bash
-cp extras/claude-code/kana/register.ts ~/.claude/mods/murasaki-jp/hooks/register.ts
-```
+- `kanji`: 考え中（かんがえちゅう）
+- `kana` or `hiragana`: かんがえちゅう
+- `katakana`: カンガエチュウ
 
 ## Match the colors
 

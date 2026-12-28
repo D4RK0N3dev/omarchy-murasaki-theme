@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "d4rk0n3.koyomi",
+  "name": "Koyomi (暦)",
+  "version": "1.0.0",
+  "author": "d4rk0n3",
+  "description": "Japanese clock and calendar with the imperial year",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Koyomi (暦)",
+    "description": "Japanese clock and calendar with the imperial year",
+    "category": "Time",
+    "allowMultiple": false,
+    "defaultSection": "center"
+  },
+  "omarchy": {
+    "clonedFrom": "omarchy.clock"
+  },
+  "license": "MIT"
+}

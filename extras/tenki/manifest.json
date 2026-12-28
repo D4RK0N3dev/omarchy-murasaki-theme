@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "d4rk0n3.tenki",
+  "name": "Tenki (天気)",
+  "version": "1.0.0",
+  "author": "d4rk0n3",
+  "description": "Weather in Japanese: 晴, 曇, 雨, 雪",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Tenki (天気)",
+    "description": "Weather in Japanese: 晴, 曇, 雨, 雪",
+    "category": "Info",
+    "allowMultiple": false,
+    "defaultSection": "center"
+  },
+  "omarchy": {
+    "clonedFrom": "omarchy.weather"
+  },
+  "license": "MIT"
+}

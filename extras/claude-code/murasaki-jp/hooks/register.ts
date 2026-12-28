@@ -1,5 +1,12 @@
 import type { Register } from 'claude-code'
 
+// How the words are written; murasaki-script changes this line.
+//   kanji     考え中（かんがえちゅう）, with the reading
+//   kana      かんがえちゅう, no kanji
+//   hiragana  the same as kana here: none of these are loanwords
+//   katakana  カンガエチュウ
+const SCRIPT: string = 'kanji'
+
 // While working: "<kanji>（<reading>）". Each main turn starts on a random word
 // and moves to the next one every ROTATE_MS, so a long turn shows several.
 const WORKING = [
@@ -20,6 +27,13 @@ const DONE = [
   '磨いた（みがいた）', '編んだ（あんだ）', '醸した（かもした）', '書いた（かいた）',
   '解いた（といた）', '仕上げた（しあげた）',
 ]
+
+function written(word: string): string {
+  if (SCRIPT === 'kanji') return word
+  const reading = word.replace(/^.*（(.*)）$/, '$1')
+  if (SCRIPT !== 'katakana') return reading
+  return reading.replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60))
+}
 
 function pick(list: string[], seed: string): string {
   let h = 0
@@ -43,12 +57,13 @@ export const register: Register = on => {
   on('ui.render', { component: 'Spinner' }, ($, e, next) => {
     const base = WORKING.indexOf(pick(WORKING, e.props.word + turnSeed))
     const step = Math.floor((Date.now() - turnStart) / ROTATE_MS)
-    const word = WORKING[(base + step) % WORKING.length] ?? e.props.word
+    const current = WORKING[(base + step) % WORKING.length]
+    const word = current ? written(current) : e.props.word
     return next({ ...e, props: { ...e.props, word } })
   })
 
   // Seeded by the line's own duration, so an old line keeps its word on redraw.
   on('ui.render', { component: 'TurnDuration' }, ($, e, next) =>
-    next({ ...e, props: { ...e.props, word: pick(DONE, e.props.word + e.props.durationMs) } }),
+    next({ ...e, props: { ...e.props, word: written(pick(DONE, e.props.word + e.props.durationMs)) } }),
   )
 }

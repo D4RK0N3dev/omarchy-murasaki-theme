@@ -5,9 +5,11 @@
 CPU温度 and GPU温度 (temperature) and メモリ (memory) in the bar, using
 [OmaStats](https://github.com/crmne/omastats) by Carmine Paolino (MIT).
 The patch here adds the Japanese labels, a one-line label style, and settings
-for spacing and alignment.
+for script, spacing and alignment.
 
 ## Install
+
+[`extras/install`](../install) does all of this for you. By hand:
 
 The patch is made for one OmaStats version, so these steps check it out.
 From the root of this repository:
@@ -35,14 +37,21 @@ Then replace the `crmne.omastats` entry in `~/.config/omarchy/shell.json` with:
   "graphWidth": 20,
   "readoutGap": 5,
   "figureAlign": "left",
+  "script": "kanji",
   "temperatureUnit": "Celsius"
 }
 ```
 
 Run `omarchy restart shell` to load it.
 
-For labels without kanji (CPUおんど, GPUおんど, メモリ), apply
-`japanese-labels-kana.patch` instead.
+## Kanji, hiragana or katakana
+
+```bash
+omarchy bar set crmne.omastats script kana
+```
+
+It takes `kanji` (CPU温度, メモリ), `kana` (CPUおんど, メモリ), `hiragana`
+(CPUおんど, めもり) or `katakana` (CPUオンド, メモリ).
 
 `omarchy plugin update` won't update OmaStats while it's patched. To go back to
 the original, remove the plugin and add it again.

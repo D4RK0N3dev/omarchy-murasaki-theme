@@ -1,0 +1,139 @@
+#!/bin/bash
+# Sets up everything around the Murasaki theme in one go: the Japanese clock,
+# calendar, weather, workspaces, word of the day, system stats and, when Claude
+# Code is installed, its spinner. Safe to run again; what is there is kept.
+
+set -euo pipefail
+
+usage() {
+  cat <<'USAGE'
+Usage: extras/install [kanji|kana|hiragana|katakana]
+
+Installs the Japanese extras and writes them in the given script (kanji unless
+you say otherwise). Change it later with: murasaki-script <script>
+USAGE
+}
+
+script=${1:-kanji}
+case $script in
+  kanji | kana | hiragana | katakana) ;;
+  -h | --help) usage; exit 0 ;;
+  *) usage >&2; exit 1 ;;
+esac
+
+here=$(cd "$(dirname "$(realpath "${BASH_SOURCE[0]}")")" && pwd)
+plugins="$HOME/.config/omarchy/plugins"
+config="$HOME/.config/omarchy/shell.json"
+stats_id=crmne.omastats
+stats_commit=5c6f91a9c0a74b14cc9a629429ef38eaa5b069c0
+
+say() { printf '\e[35m紫\e[0m %s\n' "$*"; }
+warn() { printf '\e[33m！\e[0m %s\n' "$*" >&2; }
+
+for tool in omarchy omarchy-shell jq git; do
+  command -v "$tool" >/dev/null || { warn "$tool is missing; this needs Omarchy 4"; exit 1; }
+done
+
+if [[ -z $(fc-list :lang=ja family) ]]; then
+  warn "No Japanese font found. Install one first: omarchy pkg add noto-fonts-cjk"
+  exit 1
+fi
+
+if [[ -f $config ]]; then
+  backup="$config.before-murasaki"
+  [[ -e $backup ]] || cp "$config" "$backup"
+  say "Your bar layout is saved in $backup"
+fi
+mkdir -p "$plugins"
+
+# Plugins from their own repositories.
+add_from_git() {
+  local id=$1 url=$2
+  if [[ -d $plugins/$id ]]; then
+    say "$id is already installed"
+  else
+    say "Installing $id"
+    omarchy plugin add "$url" --yes
+  fi
+}
+
+# Plugins that live in this repository. These are ours, so they are refreshed.
+add_from_here() {
+  local id=$1 source=$2
+  say "Installing $id"
+  mkdir -p "$plugins/$id"
+  cp -r "$here/$source/." "$plugins/$id/"
+}
+
+add_from_git d4rk0n3.workspaces https://github.com/D4RK0N3dev/omarchy-kanji-workspaces.git
+add_from_git d4rk0n3.kotoba https://github.com/D4RK0N3dev/omarchy-kotoba.git
+add_from_here d4rk0n3.koyomi koyomi
+add_from_here d4rk0n3.tenki tenki
+
+# OmaStats gets its Japanese labels from a patch made for one commit.
+stats_ready=0
+if [[ ! -d $plugins/$stats_id ]]; then
+  add_from_git "$stats_id" https://github.com/crmne/omastats.git
+fi
+if grep -q temperatureLabel "$plugins/$stats_id/Model.js" 2>/dev/null; then
+  say "$stats_id already has Japanese labels"
+  stats_ready=1
+elif [[ -n $(git -C "$plugins/$stats_id" status --porcelain 2>/dev/null) ]]; then
+  warn "$stats_id has local changes, so its labels were left alone. See extras/omastats/README.md"
+elif git -C "$plugins/$stats_id" checkout -q "$stats_commit" &&
+  git -C "$plugins/$stats_id" apply "$here/omastats/japanese-labels.patch"; then
+  stats_ready=1
+else
+  warn "Could not add Japanese labels to $stats_id. See extras/omastats/README.md"
+fi
+
+omarchy-shell shell reloadPlugins >/dev/null 2>&1 || true
+sleep 1
+
+# Each takes the place of the built-in widget it was made from.
+for id in d4rk0n3.koyomi d4rk0n3.tenki d4rk0n3.workspaces d4rk0n3.kotoba "$stats_id"; do
+  omarchy plugin enable "$id" >/dev/null || warn "Could not enable $id"
+done
+
+if (( stats_ready )); then
+  say "Setting CPU温度, GPU温度 and メモリ as the bar's system stats"
+  while read -r key value; do
+    omarchy bar set "$stats_id" "$key" "$value" >/dev/null
+  done <<'SETTINGS'
+modules sensors,memory
+barSensors cpu,gpu
+barLabels inline
+style both
+memoryStyle both
+sensorsStyle text
+figureAlign left
+temperatureUnit Celsius
+SETTINGS
+  omarchy bar set "$stats_id" graphWidth 20 --json >/dev/null
+  omarchy bar set "$stats_id" readoutGap 5 --json >/dev/null
+fi
+
+# The Claude Code spinner.
+if command -v claude >/dev/null; then
+  say "Installing the Claude Code spinner"
+  mkdir -p "$HOME/.claude/mods"
+  cp -r "$here/claude-code/murasaki-jp" "$HOME/.claude/mods/"
+  settings="$HOME/.claude/settings.json"
+  mod="~/.claude/mods/murasaki-jp"
+  [[ -s $settings ]] || echo '{}' >"$settings"
+  current=$(jq -r '.env.CLAUDE_CODE_PLUGIN_DIRS // ""' "$settings")
+  if [[ -z $current ]]; then
+    cp "$settings" "$settings.before-murasaki"
+    updated=$(jq --arg mod "$mod" '.env.CLAUDE_CODE_PLUGIN_DIRS = $mod' "$settings")
+    printf '%s\n' "$updated" >"$settings"
+  elif [[ $current != *murasaki-jp* ]]; then
+    warn "CLAUDE_CODE_PLUGIN_DIRS is already set in $settings. Add $mod to it yourself."
+  fi
+fi
+
+mkdir -p "$HOME/.local/bin"
+install -m 755 "$here/bin/murasaki-script" "$HOME/.local/bin/murasaki-script"
+"$here/bin/murasaki-script" "$script"
+
+omarchy restart shell >/dev/null 2>&1 || warn "Restart the shell to finish: omarchy restart shell"
+say "できた！ Done. Change the script any time: murasaki-script kanji|kana|hiragana|katakana"

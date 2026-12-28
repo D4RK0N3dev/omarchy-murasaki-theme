@@ -1,0 +1,50 @@
+#!/bin/bash
+# Switches every Murasaki extra between Japanese scripts at once.
+
+set -euo pipefail
+
+usage() {
+  cat <<'USAGE'
+Usage: murasaki-script [kanji|kana|hiragana|katakana]
+
+  kanji     月曜日, メモリ        ordinary Japanese
+  kana      げつようび, メモリ    no kanji; loanwords stay in katakana
+  hiragana  げつようび, めもり    everything in hiragana
+  katakana  ゲツヨウビ, メモリ    everything in katakana
+
+Without an argument, prints what each installed extra uses now.
+USAGE
+}
+
+config="$HOME/.config/omarchy/shell.json"
+spinner="$HOME/.claude/mods/murasaki-jp/hooks/register.ts"
+# d4rk0n3.clock is the author's own clock; everyone else has Koyomi.
+widgets=(d4rk0n3.clock d4rk0n3.koyomi d4rk0n3.tenki d4rk0n3.workspaces d4rk0n3.kotoba crmne.omastats)
+
+on_bar() {
+  jq -e --arg id "$1" '[.bar.layout[]?[]? | if type == "object" then .id else . end] | index($id) != null' "$config" >/dev/null 2>&1
+}
+
+script=${1:-}
+case $script in
+  "" | kanji | kana | hiragana | katakana) ;;
+  -h | --help) usage; exit 0 ;;
+  *) usage >&2; exit 1 ;;
+esac
+
+for id in "${widgets[@]}"; do
+  on_bar "$id" || continue
+  if [[ -n $script ]]; then
+    omarchy bar set "$id" script "$script" >/dev/null
+  fi
+  now=$(omarchy bar get "$id" script 2>/dev/null) || now=""
+  echo "$id: ${now:-kanji}"
+done
+
+# The Claude Code spinner keeps its script on one line of its own file.
+if [[ -f $spinner ]] && grep -q "^const SCRIPT" "$spinner"; then
+  if [[ -n $script ]]; then
+    sed -i "s/^const SCRIPT.*/const SCRIPT: string = '$script'/" "$spinner"
+  fi
+  echo "Claude Code spinner: $(sed -n "s/^const SCRIPT.*'\(.*\)'.*/\1/p" "$spinner")"
+fi
