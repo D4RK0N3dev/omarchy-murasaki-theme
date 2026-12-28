@@ -18,7 +18,7 @@ theme[selected_bg]="#3a3152"
 theme[selected_fg]="#b28cff"
 
 # Color of inactive/disabled text
-theme[inactive_fg]="#6d6390"
+theme[inactive_fg]="#7d73a2"
 
 # Color of text appearing on top of graphs, i.e uptime and current network graph scaling
 theme[graph_text]="#c8bfe4"
@@ -87,7 +87,7 @@ theme[process_end]="#d79bff"
 theme[gradient_color_0]="#17141f"
 theme[gradient_color_1]="#272136"
 theme[gradient_color_2]="#3a3152"
-theme[gradient_color_3]="#6d6390"
+theme[gradient_color_3]="#7d73a2"
 theme[gradient_color_4]="#8a80a9"
 theme[gradient_color_5]="#e4ddf7"
 theme[gradient_color_6]="#c8bfe4"

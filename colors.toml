@@ -3,7 +3,7 @@ mode = "dark"
 # Murasaki (紫) - dark, minimal, violet. Accent echoes a translucent purple bezel.
 accent = "#b28cff"
 selection = "#3a3152"
-muted = "#6d6390"
+muted = "#7d73a2"
 
 background = "#17141f"
 dark_background = "#120f19"
