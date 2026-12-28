@@ -41,6 +41,16 @@ for id in "${widgets[@]}"; do
   echo "$id: ${now:-kanji}"
 done
 
+# The names in the Omarchy menu and launcher, where they have been added.
+for part in menu apps; do
+  tool=$(command -v "murasaki-$part" || true)
+  [[ -n $tool && $("$tool") != off ]] || continue
+  if [[ -n $script ]]; then
+    "$tool" "$script" >/dev/null || true
+  fi
+  echo "Omarchy $part: $("$tool")"
+done
+
 # The Claude Code spinner keeps its script on one line of its own file.
 if [[ -f $spinner ]] && grep -q "^const SCRIPT" "$spinner"; then
   if [[ -n $script ]]; then

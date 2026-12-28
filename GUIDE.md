@@ -30,13 +30,14 @@ separate step:
 
 It installs these and turns them on:
 
-| | In the bar | Replaces |
+| | What you get | Replaces |
 |---|---|---|
 | [Koyomi 暦](extras/koyomi/README.md) | 12月28日 月曜日, and a calendar with the imperial year | Omarchy's clock |
 | [Tenki 天気](extras/tenki/README.md) | 晴 曇 雨 雪 and the temperature, with a forecast | Omarchy's weather |
 | [Kanji Workspaces](https://github.com/D4RK0N3dev/omarchy-kanji-workspaces) | 一 二 三 | Omarchy's workspaces |
 | [Kotoba 言葉](https://github.com/D4RK0N3dev/omarchy-kotoba) | A word of the day with its meaning and an example | |
 | [System stats](extras/omastats/README.md) | CPU温度, GPU温度, メモリ | |
+| [Menu and launcher](#the-menu-and-the-launcher) | Setup (設定), Calculator (電卓) on Super + Space | The width of Omarchy's menu |
 | [Claude Code spinner](extras/claude-code/README.md) | 考え中 while Claude thinks (only if you have Claude Code) | |
 
 For beginners, `extras/install kana` does the same without kanji.
@@ -47,6 +48,30 @@ follow the links in the table.
 
 These are plugins, and plugins run code on your computer, so read them first if
 you like: all of it is in this repository and the ones linked above.
+
+### The menu and the launcher
+
+![The Omarchy menu with Japanese names](assets/menu.png)
+
+Super + Space keeps its English names and shows the Japanese beside them, and so do
+about forty common apps. Search works in both. These are separate commands, so you
+can have one without the other:
+
+```bash
+murasaki-menu kanji
+murasaki-apps kanji
+```
+
+To name more apps, list them in `~/.config/murasaki/apps.txt` and run
+`murasaki-apps refresh`:
+
+```
+org.gimp.GIMP.desktop|画像編集|がぞうへんしゅう
+```
+
+The menu needs more room for two names, so `murasaki-menu` makes a wider copy of
+Omarchy's. After each Omarchy update a hook copies it again from the new version,
+so you don't miss changes. Your own menu entries are kept.
 
 ## 3. Kanji, hiragana or katakana
 
@@ -135,6 +160,13 @@ omarchy plugin remove d4rk0n3.tenki
 omarchy plugin remove d4rk0n3.workspaces
 omarchy plugin remove d4rk0n3.kotoba
 omarchy plugin remove crmne.omastats
+```
+
+The menu and the app names have their own switch:
+
+```bash
+murasaki-menu off
+murasaki-apps off
 ```
 
 For the spinner, see [Remove](extras/claude-code/README.md#remove). To go back to

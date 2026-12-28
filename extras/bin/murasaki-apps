@@ -1,0 +1,186 @@
+#!/usr/bin/env python3
+"""Writes Japanese names next to the app names in the Omarchy launcher.
+
+Usage: murasaki-apps [kanji|kana|hiragana|katakana|off|refresh]
+
+  kanji     Calculator (電卓)
+  kana      Calculator (でんたく), loanwords stay in katakana
+  hiragana  everything in hiragana
+  katakana  everything in katakana
+  off       takes the Japanese names out again
+  refresh   copies the entries anew from the installed apps
+
+Without an argument, prints what the launcher uses now.
+
+Name more apps in ~/.config/murasaki/apps.txt, one per line, then run refresh:
+
+  org.gimp.GIMP.desktop|画像編集|がぞうへんしゅう
+
+An app installed system-wide gets a copy of its entry in
+~/.local/share/applications, marked X-Murasaki-Source=system. A hook makes the
+copies anew after each Omarchy update. An entry that is already there, such as a
+web app, only gets its name changed.
+"""
+import os
+import re
+import sys
+
+NAMES = """
+brave-browser.desktop|ブレイブ
+omarchy-browser.desktop|ブラウザ
+chromium.desktop|クロミウム
+google-chrome.desktop|グーグルクローム
+omacalc.desktop|電卓|でんたく
+org.gnome.clocks.desktop|時計|とけい
+org.gnome.DiskUtility.desktop|ディスク
+org.gnome.Papers.desktop|文書|ぶんしょ
+folio.desktop|ファイル
+com.mitchellh.ghostty.desktop|ゴースティ
+omarchy-terminal.desktop|端末|たんまつ
+omaview.desktop|画像|がぞう
+mpv.desktop|動画|どうが
+nvim.desktop|ネオヴィム
+obsidian.desktop|黒曜石|こくようせき
+com.obsproject.Studio.desktop|録画|ろくが
+omasnap.desktop|画面写真|がめんしゃしん
+slack.desktop|スラック
+spotify.desktop|音楽|おんがく
+omawrite.desktop|書く|かく
+dev.zed.Zed.desktop|エディタ
+YouTube.desktop|ユーチューブ
+WhatsApp.desktop|ワッツアップ
+Discord.desktop|ディスコード
+Zoom.desktop|ズーム
+X.desktop|エックス
+bitwarden.desktop|パスワード
+libreoffice-writer.desktop|文書作成|ぶんしょさくせい
+libreoffice-calc.desktop|表計算|ひょうけいさん
+libreoffice-impress.desktop|プレゼン
+libreoffice-draw.desktop|図|ず
+libreoffice-startcenter.desktop|オフィス
+org.kde.kdenlive.desktop|動画編集|どうがへんしゅう
+com.github.PintaProject.Pinta.desktop|お絵かき|おえかき
+com.github.xournalpp.xournalpp.desktop|手書き|てがき
+localsend.desktop|送信|そうしん
+fcitx5-configtool.desktop|入力設定|にゅうりょくせってい
+voxtype-configure.desktop|音声入力|おんせいにゅうりょく
+system-config-printer.desktop|印刷|いんさつ
+cups.desktop|印刷|いんさつ
+omarchy-agent-claude.desktop|クロード
+Docker.desktop|ドッカー
+"""
+
+HOME = os.path.expanduser("~")
+USER_DIR = f"{HOME}/.local/share/applications"
+SYS_DIR = "/usr/share/applications"
+EXTRA = f"{HOME}/.config/murasaki/apps.txt"
+STATE = f"{HOME}/.local/state/murasaki/apps"
+HOOK = f"{HOME}/.config/omarchy/hooks/post-update.d/murasaki-apps.hook"
+MARK = "X-Murasaki-Source=system"
+SCRIPTS = ("kanji", "kana", "hiragana", "katakana")
+SUFFIX = re.compile(r" \([^()]*[぀-ヿ一-鿿][^()]*\)$")
+
+
+def read(path):
+    try:
+        with open(path, encoding="utf-8") as file:
+            return file.read()
+    except FileNotFoundError:
+        return None
+
+
+def write(path, text):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as file:
+        file.write(text)
+
+
+def names():
+    found = {}
+    for line in (NAMES + (read(EXTRA) or "")).splitlines():
+        fields = [field.strip() for field in line.split("|")]
+        if line.startswith("#") or len(fields) < 2 or not fields[1]:
+            continue
+        if "/" in fields[0] or not fields[0].endswith(".desktop"):
+            continue
+        found[fields[0]] = (fields[1], fields[2] if len(fields) > 2 and fields[2] else fields[1])
+    return found
+
+
+def shift(text, first, last, by):
+    return "".join(chr(ord(c) + by) if first <= ord(c) <= last else c for c in text)
+
+
+def spell(name, script):
+    ordinary, reading = name
+    if script == "kanji":
+        return ordinary
+    if script == "hiragana":
+        return shift(reading, 0x30A1, 0x30F6, -96)
+    if script == "katakana":
+        return shift(reading, 0x3041, 0x3096, 96)
+    return reading
+
+
+def rename(text, japanese):
+    """Sets Name= and Name[en*]= in the [Desktop Entry] group only."""
+    lines, group = [], None
+    for line in text.splitlines():
+        if line.startswith("["):
+            group = line.strip()
+        elif group == "[Desktop Entry]":
+            match = re.match(r"^(Name(?:\[en[^\]]*\])?)=(.*)$", line)
+            if match:
+                base = SUFFIX.sub("", match.group(2))
+                line = f"{match.group(1)}={base}" + (f" ({japanese})" if japanese else "")
+        lines.append(line)
+    return "\n".join(lines) + "\n"
+
+
+def apply(script):
+    for ident, name in names().items():
+        path = f"{USER_DIR}/{ident}"
+        japanese = None if script == "off" else spell(name, script)
+        text, system = read(path), read(f"{SYS_DIR}/{ident}")
+        ours = text is not None and MARK in text
+        if ours and (japanese is None or system is None):
+            os.remove(path)
+            continue
+        if text is not None and not ours:
+            new = rename(text, japanese)
+        elif system is not None and japanese:
+            new = rename(system, japanese).replace("[Desktop Entry]\n", f"[Desktop Entry]\n{MARK}\n", 1)
+        else:
+            continue
+        if new != text:
+            write(path, new)
+
+
+def main():
+    asked = sys.argv[1] if len(sys.argv) > 1 else ""
+    now = (read(STATE) or "off").strip()
+    if asked in ("-h", "--help"):
+        print(__doc__.strip())
+        return
+    if asked == "":
+        print(now)
+        return
+    if asked == "refresh":
+        if now == "off":
+            return
+        asked = now
+    if asked not in SCRIPTS + ("off",):
+        sys.exit(__doc__.strip())
+    apply(asked)
+    if asked == "off":
+        for path in (STATE, HOOK):
+            if os.path.exists(path):
+                os.remove(path)
+    else:
+        write(STATE, asked + "\n")
+        write(HOOK, '#!/bin/bash\n[[ ! -x "$HOME/.local/bin/murasaki-apps" ]] || "$HOME/.local/bin/murasaki-apps" refresh\n')
+    print(asked)
+
+
+if __name__ == "__main__":
+    main()

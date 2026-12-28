@@ -1,0 +1,259 @@
+#!/bin/bash
+# Writes Japanese names next to the labels of the Omarchy menu (Super + Space).
+#
+# The menu replaces a whole row when an extension names it, so each row is
+# copied from the Omarchy installed here and only its label is changed. The menu
+# itself is copied the same way, to make it wide enough for both names. A hook
+# runs "murasaki-menu refresh" after each Omarchy update, so neither goes stale.
+
+set -euo pipefail
+
+usage() {
+  cat <<'USAGE'
+Usage: murasaki-menu [kanji|kana|hiragana|katakana|off|refresh]
+
+  kanji     Setup (設定)
+  kana      Setup (せってい), loanwords stay in katakana
+  hiragana  everything in hiragana
+  katakana  everything in katakana
+  off       takes the Japanese names out again
+  refresh   copies the menu anew from the installed Omarchy
+
+Without an argument, prints what the menu uses now.
+USAGE
+}
+
+root="${OMARCHY_PATH:-/usr/share/omarchy}"
+stock="$root/default/omarchy/omarchy-menu.jsonc"
+extension="$HOME/.config/omarchy/extensions/omarchy-menu.jsonc"
+begin='  // >>> murasaki menu'
+end='  // <<< murasaki menu'
+wide_id=d4rk0n3.menu
+wide="$HOME/.config/omarchy/plugins/$wide_id"
+hook="$HOME/.config/omarchy/hooks/post-update.d/murasaki-menu.hook"
+
+fail() { echo "murasaki-menu: $*" >&2; exit 1; }
+
+# The same two liberties the menu's own parser takes with JSON.
+plain() { sed -E '/^[[:space:]]*\/\//d' | sed -zE 's/,([[:space:]]*[]}])/\1/g'; }
+
+without_block() { sed "\|^$begin|,\|^$end|d" "$1"; }
+
+# A copy of the installed menu with one line changed: 300 to 420, 520 to 600.
+widen() {
+  local source="$root/shell/plugins/menu" stage other fresh=0
+  other=$(omarchy plugin list --json | jq -r --arg id "$wide_id" '.[] | select(.enabled and .id != $id and .clonedFrom == "omarchy.menu") | .id') || return 1
+  if [[ -n $other ]]; then
+    echo "murasaki-menu: you use your own menu, $other, so its width was left alone" >&2
+    return 0
+  fi
+  stage=$(mktemp -d)
+  cp -rL "$source/." "$stage/"
+  sed -i '/property int cardWidth:/{s/Style\.space(520)/Style.space(600)/;s/Style\.space(300)/Style.space(420)/}' "$stage/Menu.qml"
+  if cmp -s "$source/Menu.qml" "$stage/Menu.qml"; then
+    rm -rf "$stage"
+    # Better the stock menu than an old copy that may no longer fit the shell.
+    [[ -d $wide ]] && omarchy plugin disable "$wide_id" >/dev/null
+    echo "murasaki-menu: Omarchy's menu has changed, so it keeps its own width" >&2
+    return 0
+  fi
+  jq --arg id "$wide_id" '.id = $id | .name = "Murasaki menu" | .barWidget.displayName = "Murasaki menu"
+    | .omarchy = ((.omarchy // {}) + {clonedFrom: "omarchy.menu"}) | del(.omarchy.clonePaths)' \
+    "$source/manifest.json" >"$stage/manifest.json"
+  if ! diff -rq "$stage" "$wide" >/dev/null 2>&1; then
+    [[ -d $wide ]] && fresh=1
+    mkdir -p "$wide"
+    cp -r "$stage/." "$wide/"
+    omarchy-shell shell rescanPlugins >/dev/null
+    sleep 1
+  fi
+  rm -rf "$stage"
+  omarchy plugin enable "$wide_id" >/dev/null
+  # The shell keeps the old code of a plugin it has already loaded.
+  (( ! fresh )) || omarchy restart shell >/dev/null 2>&1
+}
+
+unwiden() {
+  rm -f "$hook"
+  [[ ! -d $wide ]] || omarchy plugin disable "$wide_id" >/dev/null
+}
+
+script=${1:-}
+if [[ $script == refresh ]]; then
+  script=$("$0")
+  [[ $script != off ]] || exit 0
+fi
+case $script in
+  "")
+    now=$(sed -n "s|^$begin: \([a-z]*\).*|\1|p" "$extension" 2>/dev/null || true)
+    echo "${now:-off}"
+    exit 0
+    ;;
+  kanji | kana | hiragana | katakana | off) ;;
+  -h | --help) usage; exit 0 ;;
+  *) usage >&2; exit 1 ;;
+esac
+
+if [[ ! -s $extension ]]; then
+  [[ $script == off ]] && exit 0
+  mkdir -p "$(dirname "$extension")"
+  printf '{\n}\n' >"$extension"
+fi
+
+own=$(without_block "$extension")
+own_json=$(plain <<<"$own" | jq -c 'if type == "object" then . else error end' 2>/dev/null) ||
+  fail "cannot read $extension, so it was left alone"
+[[ $(jq 'has("items")' <<<"$own_json") == false ]] ||
+  fail "$extension keeps its rows under \"items\", which this script does not handle"
+
+# id, ordinary Japanese, and its reading when that has kanji.
+names() {
+  cat <<'NAMES'
+apps|アプリ
+appearance|外観|がいかん
+trigger|トリガー
+setup|設定|せってい
+install|導入|どうにゅう
+remove|削除|さくじょ
+update|更新|こうしん
+learn|学ぶ|まなぶ
+system|システム
+system.about|情報|じょうほう
+system.screensaver|スクリーンセーバー
+system.lock|ロック
+system.suspend|スリープ
+system.hibernate|休止|きゅうし
+system.logout|ログアウト
+system.snapshots|スナップショット
+system.reboot|再起動|さいきどう
+system.firmware|BIOSへ再起動|BIOSへ さいきどう
+system.shutdown|電源オフ|でんげん オフ
+learn.keybindings|ショートカット
+learn.community|コミュニティ
+appearance.theme|テーマ
+appearance.background|壁紙|かべがみ
+appearance.font|フォント
+appearance.icons|アイコン
+appearance.top-bar|メニューバー
+appearance.dock|ドック
+appearance.windows|ウィンドウ
+appearance.branding|ブランド
+appearance.workspace-layout|配置|はいち
+appearance.animations-on|アニメ オン
+appearance.animations-off|アニメ オフ
+trigger.toggle|切り替え|きりかえ
+trigger.emoji|絵文字|えもじ
+trigger.clipboard-history|履歴|りれき
+trigger.reminder|リマインダー
+trigger.capture|キャプチャ
+trigger.transcode|変換|へんかん
+trigger.share|共有|きょうゆう
+trigger.hardware|ハードウェア
+trigger.tests|速度|そくど
+setup.default|既定|きてい
+setup.plugin|プラグイン
+setup.security|セキュリティ
+setup.config|設定ファイル|せってい ファイル
+setup.keyboard|キーボード
+setup.input|入力|にゅうりょく
+setup.region|地域|ちいき
+setup.network|ネットワーク
+install.package|パッケージ
+install.service|サービス
+install.development|開発|かいはつ
+install.editor|エディタ
+install.style|スタイル
+install.gaming|ゲーム
+install.browser|ブラウザ
+install.webapp|ウェブアプリ
+install.terminal|端末|たんまつ
+remove.package|パッケージ
+remove.dictation|音声入力|おんせい にゅうりょく
+remove.service|サービス
+remove.development|開発|かいはつ
+remove.theme|テーマ
+remove.icons|アイコン
+remove.gaming|ゲーム
+remove.browser|ブラウザ
+remove.webapp|ウェブアプリ
+remove.security|セキュリティ
+remove.factory-reset|初期化|しょきか
+update.channel|チャンネル
+update.kernel|カーネル
+update.config|設定|せってい
+update.themes|テーマ
+update.icons|アイコン
+update.games|ゲーム
+update.process|プロセス
+update.hardware|ハードウェア
+update.firmware|ファームウェア
+update.password|パスワード
+update.time|時刻|じこく
+NAMES
+}
+
+rows=""
+if [[ $script != off ]]; then
+  language=$(cat "$HOME/.config/omarchy/language" 2>/dev/null || true)
+  if [[ $language == ja ]]; then
+    echo "Omarchy is set to Japanese, so its menu already is too."
+    script=off
+  else
+    catalog="$root/default/i18n/${language:-en}/menu.json"
+    [[ -r $catalog ]] || catalog=/dev/null
+    [[ -r $stock ]] || fail "cannot find Omarchy's menu at $stock"
+    # A row the user gave another label keeps it; one with only another action
+    # or icon keeps that and gets the Japanese name.
+    rows=$(names | jq -rR --arg script "$script" --argjson own "$own_json" \
+      --slurpfile stock <(plain <"$stock") --slurpfile catalog "$catalog" '
+      def shift($from; $to; $by): explode | map(if . >= $from and . <= $to then . + $by else . end) | implode;
+      split("|") as [$id, $kanji, $reading]
+      | ($stock[0][$id] // empty) as $row
+      | ($catalog[0][$id] // {}) as $local
+      | ($own[$id] // {}) as $mine
+      | select(($mine.label // $row.label) == $row.label)
+      | (if $script == "kanji" then $kanji
+         elif $script == "kana" then $reading // $kanji
+         elif $script == "hiragana" then ($reading // $kanji) | shift(12449; 12534; -96)
+         else ($reading // $kanji) | shift(12353; 12438; 96) end) as $name
+      | ($row + $local + $mine + {label: "\($local.label // $row.label) (\($name))"}) as $new
+      | (if ($local.label // $row.label) == $row.label then $new
+         else $new + {searchTerms: ([$row.searchTerms // []] | flatten + [$row.label])} end)
+      | "  \($id | tojson): \(tojson),"')
+    [[ -n $rows ]] || fail "found none of the expected rows in Omarchy's menu"
+  fi
+fi
+
+if [[ $script == off ]]; then
+  result=$own
+else
+  result=$(awk -v begin="$begin: $script (made by murasaki-menu; changes here are lost)" -v end="$end" -v rows_file=<(printf '%s\n' "$rows") '
+    { line[NR] = $0 }
+    END {
+      for (last = NR; last > 0 && line[last] !~ /}[[:space:]]*$/; last--);
+      sub(/}[[:space:]]*$/, "", line[last])
+      for (i = last; i > 0; i--) {
+        if (line[i] ~ /^[[:space:]]*$/ || line[i] ~ /^[[:space:]]*\/\//) continue
+        if (line[i] !~ /[,{][[:space:]]*$/) line[i] = line[i] ","
+        break
+      }
+      for (i = 1; i <= last; i++) if (i < last || line[i] !~ /^[[:space:]]*$/) print line[i]
+      print begin
+      while ((getline row < rows_file) > 0) print row
+      print end
+      print "}"
+    }' <<<"$own")
+fi
+
+plain <<<"$result" | jq -e 'type == "object"' >/dev/null || fail "the new menu would not parse, so nothing was changed"
+[[ -e $extension.before-murasaki ]] || cp "$extension" "$extension.before-murasaki"
+printf '%s\n' "$result" >"$extension"
+
+if [[ $script == off ]]; then
+  unwiden || echo "murasaki-menu: could not switch back to Omarchy's own menu" >&2
+else
+  widen || echo "murasaki-menu: could not make the menu wider" >&2
+  mkdir -p "$(dirname "$hook")"
+  printf '#!/bin/bash\n[[ ! -x "$HOME/.local/bin/murasaki-menu" ]] || "$HOME/.local/bin/murasaki-menu" refresh\n' >"$hook"
+fi
+echo "$script"

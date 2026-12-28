@@ -49,7 +49,7 @@ omarchy plugin update d4rk0n3.workspaces
 ```
 
 Put your own script in place of `kanji` if you use another. The installer refreshes
-the clock, the weather and the Claude Code spinner, and restarts the shell. OmaStats
+the clock, the weather, the menu and the Claude Code spinner, and restarts the shell. OmaStats
 stays on the version its Japanese labels were made for.
 
 ## Wallpapers
@@ -88,6 +88,10 @@ written in.
 | The calendar knows the imperial year | The weather is one character |
 |---|---|
 | ![Calendar showing 令和8年 12月](extras/koyomi/preview.png) | ![Weather showing 雨, rain](extras/tenki/preview.png) |
+
+The menu on Super + Space teaches too, with the English still there to help:
+
+![The Omarchy menu with Japanese names, in kanji and in kana](assets/menu.png)
 
 Even Claude Code thinks in Japanese:
 
