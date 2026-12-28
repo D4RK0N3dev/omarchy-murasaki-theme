@@ -10,8 +10,11 @@
   <a href="#wallpapers">Wallpapers</a> ·
   <a href="#a-bar-that-speaks-japanese">Japanese bar</a> ·
   <a href="#palette">Palette</a> ·
-  <a href="GUIDE.md">Full guide</a> ·
-  <a href="https://themes.omarchy.org/themes/murasaki">Theme Marketplace</a>
+  <a href="GUIDE.md">Full guide</a>
+</p>
+
+<p align="center">
+  <a href="https://themes.omarchy.org/themes/murasaki"><img src="https://themes.omarchy.org/badge-logo.svg" alt="Listed on Omarchy Theme Marketplace"></a>
 </p>
 
 ![Murasaki on an ultrawide screen: Neovim, btop and fastfetch around a violet moon](assets/desktop.png)
