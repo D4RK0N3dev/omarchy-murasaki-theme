@@ -31,6 +31,27 @@ the Japanese bar in the picture, run this too:
 If you already have a theme in `~/.config/omarchy/themes/murasaki`, installing
 replaces it.
 
+## Update
+
+Omarchy's own update doesn't touch themes or plugins, so update them yourself:
+
+```bash
+omarchy theme update
+omarchy theme set murasaki
+```
+
+If you also installed the Japanese bar:
+
+```bash
+omarchy plugin update d4rk0n3.kotoba
+omarchy plugin update d4rk0n3.workspaces
+~/.config/omarchy/themes/murasaki/extras/install kanji
+```
+
+Put your own script in place of `kanji` if you use another. The installer refreshes
+the clock, the weather and the Claude Code spinner, and restarts the shell. OmaStats
+stays on the version its Japanese labels were made for.
+
 ## Wallpapers
 
 Six, all 3840x2160. Step through them with `omarchy theme bg next`.
